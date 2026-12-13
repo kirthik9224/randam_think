@@ -1,0 +1,58 @@
+package com.randomthinkinggame.service;
+
+import com.randomthinkinggame.repository.CoinPackageRepository;
+import com.randomthinkinggame.repository.PlayerRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest
+@ActiveProfiles("prod")
+@Testcontainers
+class ProductionProfileIntegrationTest {
+
+    @Container
+    static MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.0.40")
+            .withDatabaseName("rtg_prod_profile_test")
+            .withUsername("testuser")
+            .withPassword("testpass");
+
+    @DynamicPropertySource
+    static void overrideProps(DynamicPropertyRegistry registry) {
+        registry.add("DB_URL", mysql::getJdbcUrl);
+        registry.add("DB_USERNAME", mysql::getUsername);
+        registry.add("DB_PASSWORD", mysql::getPassword);
+        registry.add("JWT_SECRET", () -> "prod_profile_test_jwt_secret_key_with_sufficient_length_256_bits");
+        registry.add("RAZORPAY_KEY_ID", () -> "rzp_test_dummy_key_id");
+        registry.add("RAZORPAY_KEY_SECRET", () -> "dummy_razorpay_key_secret");
+        registry.add("RAZORPAY_WEBHOOK_SECRET", () -> "dummy_razorpay_webhook_secret");
+    }
+
+    @Autowired
+    private ApplicationContext applicationContext;
+
+    @Autowired
+    private PlayerRepository playerRepository;
+
+    @Autowired
+    private CoinPackageRepository coinPackageRepository;
+
+    @Test
+    void prodProfileStartsWithoutDataInitializerOrDemoAccounts() {
+        assertFalse(applicationContext.containsBean("dataInitializer"),
+                "DataInitializer must not be loaded under prod profile");
+        assertEquals(0L, playerRepository.count(),
+                "No default admin, guest, or sample accounts should be created in prod");
+        assertTrue(coinPackageRepository.count() > 0,
+                "Default coin packages should still be initialized");
+    }
+}
