@@ -4,7 +4,10 @@ import com.randomthinkinggame.entity.PremiumMatch;
 import com.randomthinkinggame.repository.PremiumMatchRepository;
 import com.randomthinkinggame.security.JwtService;
 import io.jsonwebtoken.Claims;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.config.ChannelRegistration;
@@ -27,10 +30,18 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final JwtService jwtService;
     private final PremiumMatchRepository matchRepository;
+    private final String allowedOrigins;
+    private final Environment environment;
 
-    public WebSocketConfig(JwtService jwtService, PremiumMatchRepository matchRepository) {
+    public WebSocketConfig(
+            JwtService jwtService,
+            PremiumMatchRepository matchRepository,
+            @Value("${cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}") String allowedOrigins,
+            Environment environment) {
         this.jwtService = jwtService;
         this.matchRepository = matchRepository;
+        this.allowedOrigins = allowedOrigins;
+        this.environment = environment;
     }
 
     @Override
@@ -41,12 +52,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
+        String[] origins = CorsConfig.parseAndValidateOrigins(allowedOrigins, environment.acceptsProfiles(Profiles.of("prod")));
         registry.addEndpoint("/ws-multiplayer", "/ws")
-                .setAllowedOriginPatterns("*")
+                .setAllowedOrigins(origins)
                 .withSockJS();
 
         registry.addEndpoint("/ws-multiplayer", "/ws")
-                .setAllowedOriginPatterns("*");
+                .setAllowedOrigins(origins);
     }
 
     @Override
