@@ -1,5 +1,6 @@
 package com.randomthinkinggame.service;
 
+import com.randomthinkinggame.exception.BadRequestException;
 import com.randomthinkinggame.repository.CoinPackageRepository;
 import com.randomthinkinggame.repository.PlayerRepository;
 import org.junit.jupiter.api.Test;
@@ -32,9 +33,6 @@ class ProductionProfileIntegrationTest {
         registry.add("DB_USERNAME", mysql::getUsername);
         registry.add("DB_PASSWORD", mysql::getPassword);
         registry.add("JWT_SECRET", () -> "prod_profile_test_jwt_secret_key_with_sufficient_length_256_bits");
-        registry.add("RAZORPAY_KEY_ID", () -> "rzp_test_dummy_key_id");
-        registry.add("RAZORPAY_KEY_SECRET", () -> "dummy_razorpay_key_secret");
-        registry.add("RAZORPAY_WEBHOOK_SECRET", () -> "dummy_razorpay_webhook_secret");
         registry.add("CORS_ALLOWED_ORIGINS", () -> "https://random-thinking-game.onrender.com");
     }
 
@@ -47,6 +45,9 @@ class ProductionProfileIntegrationTest {
     @Autowired
     private CoinPackageRepository coinPackageRepository;
 
+    @Autowired
+    private RazorpayPaymentService razorpayPaymentService;
+
     @Test
     void prodProfileStartsWithoutDataInitializerOrDemoAccounts() {
         assertFalse(applicationContext.containsBean("dataInitializer"),
@@ -55,5 +56,9 @@ class ProductionProfileIntegrationTest {
                 "No default admin, guest, or sample accounts should be created in prod");
         assertTrue(coinPackageRepository.count() > 0,
                 "Default coin packages should still be initialized");
+        var p = playerRepository.save(new com.randomthinkinggame.entity.Player("prod_test", "prod_test@example.com", "pass", "PLAYER"));
+        assertThrows(BadRequestException.class,
+                () -> razorpayPaymentService.createOrder(p.getId(), "PREMIUM_ARENA_PASS"),
+                "Payment order creation should fail gracefully when Razorpay is not configured");
     }
 }
