@@ -1,0 +1,323 @@
+/* Multiplayer & Team Battle Styles */
+
+.multiplayer-container {
+  min-height: calc(100vh - 120px);
+  background: radial-gradient(circle at 50% 10%, rgba(124, 58, 237, 0.15) 0%, transparent 60%),
+              radial-gradient(circle at 90% 80%, rgba(56, 189, 248, 0.12) 0%, transparent 50%),
+              #090518;
+  color: #f8fafc;
+}
+
+.mp-glass-card {
+  background: rgba(26, 16, 56, 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 36px -10px rgba(0, 0, 0, 0.6), 0 0 20px -5px rgba(124, 58, 237, 0.2);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.mp-glass-card:hover {
+  border-color: rgba(168, 85, 247, 0.45);
+}
+
+.mp-mode-card {
+  border-radius: 1.25rem;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mp-mode-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none !important; /* CRITICAL: Never intercept mouse clicks */
+  z-index: 1;
+}
+
+.mp-mode-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px rgba(124, 58, 237, 0.35);
+}
+
+.mp-mode-card:hover::before {
+  opacity: 1;
+}
+
+.mp-mode-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+.mp-mode-card button,
+.mp-mode-card .btn {
+  position: relative;
+  z-index: 10 !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+.mp-coin-badge {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #fff;
+  font-weight: 800;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mp-turn-active {
+  animation: pulse-turn 1.8s infinite;
+  border: 2px solid #38bdf8 !important;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+}
+
+@keyframes pulse-turn {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(56, 189, 248, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(56, 189, 248, 0.75);
+  }
+}
+
+.team-red-pill {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(185, 28, 28, 0.3) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.team-blue-pill {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(29, 78, 216, 0.3) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: #93c5fd;
+}
+
+.team-red-card {
+  border-left: 5px solid #ef4444 !important;
+}
+
+.team-blue-card {
+  border-left: 5px solid #3b82f6 !important;
+}
+
+.mp-guess-item {
+  animation: slideInUp 0.3s ease-out;
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mp-code-pill {
+  font-family: 'Courier New', Courier, monospace;
+  letter-spacing: 0.25rem;
+  font-weight: 900;
+  font-size: 1.6rem;
+  background: rgba(15, 8, 38, 0.85);
+  border: 1px dashed rgba(168, 85, 247, 0.6);
+  padding: 0.4rem 1.2rem;
+  border-radius: 0.75rem;
+  color: #fbbf24;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mp-code-pill:hover {
+  background: rgba(30, 16, 68, 0.95);
+  border-color: #fbbf24;
+  transform: scale(1.02);
+}
+
+/* Matchmaking Radar Animation */
+.mp-radar-circle {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  border: 3px solid #38bdf8;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.5rem auto;
+  box-shadow: 0 0 25px rgba(56, 189, 248, 0.4);
+}
+
+.mp-radar-circle::before,
+.mp-radar-circle::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  border-radius: 50%;
+  border: 2px solid #38bdf8;
+  animation: radar-ripple 2s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mp-radar-circle::after {
+  animation-delay: 1s;
+}
+
+@keyframes radar-ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* =========================================================
+   ROUNDS 9 & 10 DIFFICULTY THEMES (NIGHTMARE & FINAL BOSS)
+   ========================================================= */
+
+/* Round 9: Nightmare Theme */
+.mp-nightmare-theme {
+  background: radial-gradient(circle at 50% 15%, rgba(220, 38, 38, 0.25) 0%, transparent 60%),
+              radial-gradient(circle at 85% 85%, rgba(185, 28, 28, 0.2) 0%, transparent 55%),
+              #0c0408 !important;
+}
+
+.mp-nightmare-card {
+  border: 2px solid #ef4444 !important;
+  box-shadow: 0 0 30px rgba(239, 68, 68, 0.4), inset 0 0 20px rgba(185, 28, 28, 0.25) !important;
+  animation: nightmare-pulse 3s infinite ease-in-out;
+}
+
+@keyframes nightmare-pulse {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.35), inset 0 0 15px rgba(185, 28, 28, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(239, 68, 68, 0.7), inset 0 0 30px rgba(239, 68, 68, 0.35);
+  }
+}
+
+.mp-badge-nightmare {
+  background: linear-gradient(135deg, #b91c1c 0%, #ef4444 50%, #7f1d1d 100%) !important;
+  color: #fff !important;
+  font-weight: 900;
+  letter-spacing: 0.15rem;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+  border: 1px solid rgba(254, 202, 202, 0.4);
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
+  animation: nightmare-badge-flicker 2s infinite;
+}
+
+@keyframes nightmare-badge-flicker {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.03); }
+}
+
+/* Round 10: Final Boss Theme */
+.mp-finalboss-theme {
+  background: radial-gradient(circle at 50% 10%, rgba(245, 158, 11, 0.3) 0%, transparent 65%),
+              radial-gradient(circle at 10% 80%, rgba(168, 85, 247, 0.25) 0%, transparent 60%),
+              radial-gradient(circle at 90% 80%, rgba(239, 68, 68, 0.25) 0%, transparent 60%),
+              #070211 !important;
+}
+
+.mp-finalboss-card {
+  border: 2px solid #fbbf24 !important;
+  background: linear-gradient(145deg, rgba(35, 15, 60, 0.85) 0%, rgba(18, 5, 30, 0.92) 100%) !important;
+  box-shadow: 0 0 45px rgba(251, 191, 36, 0.45), 0 0 90px rgba(168, 85, 247, 0.25) !important;
+  animation: boss-pulse 2.5s infinite ease-in-out;
+}
+
+@keyframes boss-pulse {
+  0%, 100% {
+    box-shadow: 0 0 30px rgba(251, 191, 36, 0.4), 0 0 60px rgba(168, 85, 247, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 55px rgba(251, 191, 36, 0.75), 0 0 100px rgba(239, 68, 68, 0.4);
+  }
+}
+
+.mp-badge-finalboss {
+  background: linear-gradient(135deg, #d97706 0%, #fbbf24 40%, #f59e0b 70%, #b45309 100%) !important;
+  color: #1a0826 !important;
+  font-weight: 950;
+  letter-spacing: 0.18rem;
+  border: 1px solid #fef08a;
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.75);
+  animation: boss-crown-glow 1.8s infinite alternate;
+}
+
+@keyframes boss-crown-glow {
+  from { transform: scale(1); filter: drop-shadow(0 0 5px #fbbf24); }
+  to { transform: scale(1.06); filter: drop-shadow(0 0 15px #f59e0b); }
+}
+
+.mp-multiplier-pill {
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  color: #fff;
+  font-weight: 800;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  letter-spacing: 0.05rem;
+  box-shadow: 0 2px 10px rgba(236, 72, 153, 0.4);
+}
+
+/* Turn Timer Bar */
+.mp-timer-container {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.mp-timer-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s linear, background-color 0.4s ease;
+}
+
+.mp-timer-urgent {
+  animation: timer-urgent-blink 0.5s infinite alternate;
+}
+
+@keyframes timer-urgent-blink {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.7) drop-shadow(0 0 8px #ef4444); }
+}
+
+/* Boss Defeated Victory Celebration Overlay */
+.mp-boss-victory-banner {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(168, 85, 247, 0.25) 50%, rgba(239, 68, 68, 0.2) 100%);
+  border: 2px solid #fbbf24;
+  border-radius: 1.5rem;
+  box-shadow: 0 0 60px rgba(251, 191, 36, 0.5);
+  animation: victory-banner-float 3s infinite ease-in-out;
+}
+
+@keyframes victory-banner-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.mp-boss-defeated-title {
+  background: linear-gradient(135deg, #fff 0%, #fef08a 30%, #fbbf24 60%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 950;
+  letter-spacing: 0.15rem;
+}
