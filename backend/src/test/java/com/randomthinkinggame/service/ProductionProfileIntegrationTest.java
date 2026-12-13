@@ -35,6 +35,7 @@ class ProductionProfileIntegrationTest {
         registry.add("RAZORPAY_KEY_ID", () -> "rzp_test_dummy_key_id");
         registry.add("RAZORPAY_KEY_SECRET", () -> "dummy_razorpay_key_secret");
         registry.add("RAZORPAY_WEBHOOK_SECRET", () -> "dummy_razorpay_webhook_secret");
+        registry.add("CORS_ALLOWED_ORIGINS", () -> "https://random-thinking-game.onrender.com");
     }
 
     @Autowired
