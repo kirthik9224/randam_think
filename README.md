@@ -69,7 +69,7 @@ Update `backend/src/main/resources/application.properties` with your database cr
 ```properties
 spring.datasource.url=jdbc:mysql://localhost:3306/random_thinking_game?useSSL=false&serverTimezone=Asia/Kolkata&allowPublicKeyRetrieval=true&characterEncoding=UTF-8
 spring.datasource.username=root
-spring.datasource.password=NewPassword@123
+spring.datasource.password=<your-local-mysql-password>
 ```
 
 ---
@@ -97,9 +97,9 @@ The application will be accessible in your browser at `http://localhost:5173`.
 
 ---
 
-## 🔑 Default Demo Credentials
+## 🔑 Default Demo Credentials (LOCAL DEVELOPMENT ONLY)
 
-The backend automatically seeds two demo accounts on startup:
+> **Warning:** These demo accounts are seeded **only in local development** (`!prod`). Never use demo credentials in production.
 
 | Role | Username | Email | Password |
 | :--- | :--- | :--- | :--- |
