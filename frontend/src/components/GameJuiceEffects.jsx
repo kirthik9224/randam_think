@@ -78,7 +78,7 @@ const GameJuiceEffects = ({ triggerConfetti = false, floatingTexts = [] }) => {
       {/* Floating Floating Text FX Pills */}
       <div
         className="position-fixed top-50 start-50 translate-middle d-flex flex-column align-items-center pointer-events-none"
-        style={{ zIndex: 9998, pointerEvents: 'none' }}
+        style={{ zIndex: 9998, pointerEvents: 'none', maxWidth: 'calc(100vw - 2rem)', width: 'max-content' }}
       >
         {floatingTexts.map((item) => (
           <div
@@ -87,9 +87,14 @@ const GameJuiceEffects = ({ triggerConfetti = false, floatingTexts = [] }) => {
             style={{
               background: item.bg || 'linear-gradient(135deg, #f59e0b, #ef4444)',
               color: '#ffffff',
-              fontSize: '1.25rem',
+              fontSize: 'clamp(0.95rem, 3.5vw, 1.25rem)',
               border: '2px solid rgba(255, 255, 255, 0.8)',
               letterSpacing: '0.05em',
+              whiteSpace: 'normal',
+              textAlign: 'center',
+              maxWidth: '100%',
+              boxSizing: 'border-box',
+              lineHeight: 1.3,
             }}
           >
             {item.text}

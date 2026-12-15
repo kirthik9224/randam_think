@@ -56,6 +56,18 @@
   gap: 8px;
   text-decoration: none;
   cursor: pointer;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 576px) {
+  .btn-dashboard-continue {
+    width: 100%;
+    font-size: 0.95rem !important;
+    padding: 10px 16px !important;
+  }
 }
 
 .btn-dashboard-continue:hover {

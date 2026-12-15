@@ -3,12 +3,14 @@ package com.randomthinkinggame.service;
 import com.randomthinkinggame.entity.*;
 import com.randomthinkinggame.exception.BadRequestException;
 import com.randomthinkinggame.exception.ResourceNotFoundException;
+import com.randomthinkinggame.exception.ServiceUnavailableException;
 import com.randomthinkinggame.repository.*;
 import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
 import jakarta.annotation.PostConstruct;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,7 @@ public class GameCoinWalletService {
     private final MatchCoinEntryRepository entryRepository;
     private final PlayerRepository playerRepository;
     private final PremiumMatchRepository matchRepository;
+    private final RazorpayOrderGateway orderGateway;
 
     @Value("${razorpay.key.id:}")
     private String razorpayKeyId;
@@ -40,7 +43,8 @@ public class GameCoinWalletService {
             CoinPaymentOrderRepository orderRepository,
             MatchCoinEntryRepository entryRepository,
             PlayerRepository playerRepository,
-            PremiumMatchRepository matchRepository) {
+            PremiumMatchRepository matchRepository,
+            RazorpayOrderGateway orderGateway) {
         this.walletRepository = walletRepository;
         this.packageRepository = packageRepository;
         this.txRepository = txRepository;
@@ -48,6 +52,7 @@ public class GameCoinWalletService {
         this.entryRepository = entryRepository;
         this.playerRepository = playerRepository;
         this.matchRepository = matchRepository;
+        this.orderGateway = orderGateway;
     }
 
     @PostConstruct
@@ -103,20 +108,18 @@ public class GameCoinWalletService {
                 .orElseThrow(() -> new BadRequestException("Invalid or inactive coin package: " + packageCode));
 
         if (razorpayKeyId == null || razorpayKeyId.isBlank() || razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
-            throw new BadRequestException("Razorpay is not configured on the server. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.");
+            throw new ServiceUnavailableException("Payment services are currently unavailable.");
         }
 
         String razorpayOrderId;
         try {
-            RazorpayClient client = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
             JSONObject req = new JSONObject();
             req.put("amount", pkg.getPriceInPaise());
             req.put("currency", pkg.getCurrency());
             req.put("receipt", "coin_" + playerId + "_" + System.currentTimeMillis());
-            Order order = client.orders.create(req);
-            razorpayOrderId = order.get("id");
+            razorpayOrderId = orderGateway.createOrder(razorpayKeyId, razorpayKeySecret, req);
         } catch (RazorpayException e) {
-            throw new BadRequestException("Failed to create Razorpay coin order: " + e.getMessage());
+            throw new BadRequestException("Unable to initiate payment order. Please try again later.");
         }
 
         CoinPaymentOrder orderEntity = new CoinPaymentOrder();
@@ -142,7 +145,7 @@ public class GameCoinWalletService {
     @Transactional
     public Map<String, Object> verifyCoinPayment(Long playerId, String orderId, String paymentId, String signature) {
         if (razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
-            throw new BadRequestException("Razorpay key secret is not configured on the server.");
+            throw new ServiceUnavailableException("Payment services are currently unavailable.");
         }
         CoinPaymentOrder order = orderRepository.findByRazorpayOrderId(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Coin order not found"));

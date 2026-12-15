@@ -9,6 +9,7 @@ import com.randomthinkinggame.entity.Player;
 import com.randomthinkinggame.entity.PremiumEntitlement;
 import com.randomthinkinggame.exception.BadRequestException;
 import com.randomthinkinggame.exception.ResourceNotFoundException;
+import com.randomthinkinggame.exception.ServiceUnavailableException;
 import com.randomthinkinggame.repository.PaymentTransactionRepository;
 import com.randomthinkinggame.repository.PlayerRepository;
 import com.randomthinkinggame.repository.PremiumEntitlementRepository;
@@ -18,6 +19,7 @@ import com.razorpay.RazorpayException;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +41,7 @@ public class RazorpayPaymentService {
     private final PlayerRepository playerRepository;
     private final PremiumPlanConfig planConfig;
     private final ObjectMapper objectMapper;
+    private final RazorpayOrderGateway orderGateway;
 
     @Value("${razorpay.key.id:}")
     private String razorpayKeyId;
@@ -54,12 +57,14 @@ public class RazorpayPaymentService {
             PremiumEntitlementRepository entitlementRepository,
             PlayerRepository playerRepository,
             PremiumPlanConfig planConfig,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            RazorpayOrderGateway orderGateway) {
         this.paymentRepository = paymentRepository;
         this.entitlementRepository = entitlementRepository;
         this.playerRepository = playerRepository;
         this.planConfig = planConfig;
         this.objectMapper = objectMapper;
+        this.orderGateway = orderGateway;
     }
 
     public List<PlanDefinition> getAvailablePlans() {
@@ -79,22 +84,20 @@ public class RazorpayPaymentService {
 
         if (razorpayKeyId == null || razorpayKeyId.isBlank() || razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
             log.warn("Razorpay order creation blocked: missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET");
-            throw new BadRequestException("Razorpay is not configured on the server. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.");
+            throw new ServiceUnavailableException("Payment services are currently unavailable.");
         }
 
         String internalTxId = UUID.randomUUID().toString();
         String razorpayOrderId;
         try {
-            RazorpayClient client = createRazorpayClient();
             JSONObject orderRequest = new JSONObject();
             orderRequest.put("amount", plan.amountInPaise());
             orderRequest.put("currency", plan.currency());
             orderRequest.put("receipt", internalTxId.substring(0, 20));
-            Order order = client.orders.create(orderRequest);
-            razorpayOrderId = order.get("id");
+            razorpayOrderId = orderGateway.createOrder(razorpayKeyId, razorpayKeySecret, orderRequest);
         } catch (RazorpayException e) {
-            log.error("Razorpay order creation failed for player {}: {}", playerId, e.getMessage());
-            throw new BadRequestException("Failed to create Razorpay order: " + e.getMessage());
+            log.error("Razorpay order creation failed for player {}", playerId);
+            throw new BadRequestException("Unable to initiate payment order. Please try again later.");
         }
 
         PaymentTransaction tx = new PaymentTransaction();
@@ -131,7 +134,7 @@ public class RazorpayPaymentService {
             throw new BadRequestException("Missing required payment verification fields.");
         }
         if (razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
-            throw new BadRequestException("Razorpay key secret is not configured on the server.");
+            throw new ServiceUnavailableException("Payment services are currently unavailable.");
         }
 
         PaymentTransaction tx = paymentRepository.findByRazorpayOrderId(orderId)
@@ -176,7 +179,7 @@ public class RazorpayPaymentService {
     public void handleWebhook(String signature, String eventId, String rawPayload) {
         if (razorpayWebhookSecret == null || razorpayWebhookSecret.isBlank()) {
             log.warn("Webhook rejected: RAZORPAY_WEBHOOK_SECRET is not configured");
-            throw new BadRequestException("Webhook secret is not configured.");
+            throw new ServiceUnavailableException("Payment services are currently unavailable.");
         }
         if (signature == null || signature.isBlank()) {
             throw new BadRequestException("Missing X-Razorpay-Signature header.");
