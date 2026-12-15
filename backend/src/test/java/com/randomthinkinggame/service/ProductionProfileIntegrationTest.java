@@ -21,6 +21,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -84,24 +85,35 @@ class ProductionProfileIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"packageCode\":\"PACK_500\"}"))
-                .andExpect(status().isServiceUnavailable());
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Payment services are currently unavailable."));
+
+        mockMvc.perform(post("/api/coin-wallet/verify-payment")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"razorpayOrderId\":\"ord_1\",\"razorpayPaymentId\":\"pay_1\",\"razorpaySignature\":\"sig_1\"}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Payment services are currently unavailable."));
 
         mockMvc.perform(post("/api/payments/create-order")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"planCode\":\"MONTHLY\"}"))
-                .andExpect(status().isServiceUnavailable());
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Payment services are currently unavailable."));
 
         mockMvc.perform(post("/api/payments/verify")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"razorpayOrderId\":\"ord_1\",\"razorpayPaymentId\":\"pay_1\",\"razorpaySignature\":\"sig_1\"}"))
-                .andExpect(status().isServiceUnavailable());
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Payment services are currently unavailable."));
 
         mockMvc.perform(post("/api/payments/webhook")
                         .header("X-Razorpay-Signature", "sig_1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"event\":\"payment.captured\"}"))
-                .andExpect(status().isServiceUnavailable());
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Payment services are currently unavailable."));
     }
 }
