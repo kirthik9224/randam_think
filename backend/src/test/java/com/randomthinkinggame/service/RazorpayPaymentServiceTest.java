@@ -64,7 +64,7 @@ class RazorpayPaymentServiceTest {
 
     @Test
     void missingRazorpayCredentialsRejectsOrderCreation() {
-        assertThrows(BadRequestException.class, () -> paymentService.createOrder(user.getId(), "MONTHLY"));
+        assertThrows(com.randomthinkinggame.exception.ServiceUnavailableException.class, () -> paymentService.createOrder(user.getId(), "MONTHLY"));
     }
 
     @Test

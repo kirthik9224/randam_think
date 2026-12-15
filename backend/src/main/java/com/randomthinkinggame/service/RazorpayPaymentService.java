@@ -9,6 +9,7 @@ import com.randomthinkinggame.entity.Player;
 import com.randomthinkinggame.entity.PremiumEntitlement;
 import com.randomthinkinggame.exception.BadRequestException;
 import com.randomthinkinggame.exception.ResourceNotFoundException;
+import com.randomthinkinggame.exception.ServiceUnavailableException;
 import com.randomthinkinggame.repository.PaymentTransactionRepository;
 import com.randomthinkinggame.repository.PlayerRepository;
 import com.randomthinkinggame.repository.PremiumEntitlementRepository;
@@ -79,7 +80,7 @@ public class RazorpayPaymentService {
 
         if (razorpayKeyId == null || razorpayKeyId.isBlank() || razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
             log.warn("Razorpay order creation blocked: missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET");
-            throw new BadRequestException("Razorpay is not configured on the server. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.");
+            throw new ServiceUnavailableException("Payment services are currently unavailable.");
         }
 
         String internalTxId = UUID.randomUUID().toString();
@@ -131,7 +132,7 @@ public class RazorpayPaymentService {
             throw new BadRequestException("Missing required payment verification fields.");
         }
         if (razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
-            throw new BadRequestException("Razorpay key secret is not configured on the server.");
+            throw new ServiceUnavailableException("Payment services are currently unavailable.");
         }
 
         PaymentTransaction tx = paymentRepository.findByRazorpayOrderId(orderId)
@@ -176,7 +177,7 @@ public class RazorpayPaymentService {
     public void handleWebhook(String signature, String eventId, String rawPayload) {
         if (razorpayWebhookSecret == null || razorpayWebhookSecret.isBlank()) {
             log.warn("Webhook rejected: RAZORPAY_WEBHOOK_SECRET is not configured");
-            throw new BadRequestException("Webhook secret is not configured.");
+            throw new ServiceUnavailableException("Payment services are currently unavailable.");
         }
         if (signature == null || signature.isBlank()) {
             throw new BadRequestException("Missing X-Razorpay-Signature header.");

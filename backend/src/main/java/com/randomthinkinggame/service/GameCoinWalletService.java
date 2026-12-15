@@ -3,6 +3,7 @@ package com.randomthinkinggame.service;
 import com.randomthinkinggame.entity.*;
 import com.randomthinkinggame.exception.BadRequestException;
 import com.randomthinkinggame.exception.ResourceNotFoundException;
+import com.randomthinkinggame.exception.ServiceUnavailableException;
 import com.randomthinkinggame.repository.*;
 import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
@@ -103,7 +104,7 @@ public class GameCoinWalletService {
                 .orElseThrow(() -> new BadRequestException("Invalid or inactive coin package: " + packageCode));
 
         if (razorpayKeyId == null || razorpayKeyId.isBlank() || razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
-            throw new BadRequestException("Razorpay is not configured on the server. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.");
+            throw new ServiceUnavailableException("Payment services are currently unavailable.");
         }
 
         String razorpayOrderId;
@@ -142,7 +143,7 @@ public class GameCoinWalletService {
     @Transactional
     public Map<String, Object> verifyCoinPayment(Long playerId, String orderId, String paymentId, String signature) {
         if (razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
-            throw new BadRequestException("Razorpay key secret is not configured on the server.");
+            throw new ServiceUnavailableException("Payment services are currently unavailable.");
         }
         CoinPaymentOrder order = orderRepository.findByRazorpayOrderId(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Coin order not found"));
