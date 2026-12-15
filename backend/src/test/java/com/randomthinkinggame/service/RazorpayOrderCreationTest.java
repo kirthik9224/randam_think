@@ -8,14 +8,19 @@ import com.randomthinkinggame.repository.CoinPaymentOrderRepository;
 import com.randomthinkinggame.repository.PaymentTransactionRepository;
 import com.randomthinkinggame.repository.PlayerRepository;
 import com.randomthinkinggame.repository.PremiumEntitlementRepository;
+import com.randomthinkinggame.security.JwtService;
 import com.razorpay.RazorpayException;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.Map;
 import java.util.UUID;
@@ -24,8 +29,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 class RazorpayOrderCreationTest {
 
@@ -50,6 +59,12 @@ class RazorpayOrderCreationTest {
     @Autowired
     private CoinPaymentOrderRepository coinOrderRepository;
 
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private JwtService jwtService;
+
     private Player createPlayer() {
         String s = UUID.randomUUID().toString().substring(0, 6);
         return playerRepository.save(new Player("ord_" + s, "ord_" + s + "@test.com", "pass", "PLAYER"));
@@ -59,6 +74,8 @@ class RazorpayOrderCreationTest {
     void premiumOrderCreationInvokesGatewayAndPersistsPendingTransaction() throws Exception {
         Player p = createPlayer();
         long beforeEntitlements = entitlementRepository.count();
+        Object origKeyId = ReflectionTestUtils.getField(razorpayPaymentService, "razorpayKeyId");
+        Object origSecret = ReflectionTestUtils.getField(razorpayPaymentService, "razorpayKeySecret");
         ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeyId", "rzp_test_mock_id");
         ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeySecret", "mock_secret");
 
@@ -75,8 +92,8 @@ class RazorpayOrderCreationTest {
             assertEquals("order_mock_prem_1", res.get("razorpayOrderId"));
             verify(orderGateway, times(1)).createOrder(eq("rzp_test_mock_id"), eq("mock_secret"), any(JSONObject.class));
         } finally {
-            ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeyId", "");
-            ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeySecret", "");
+            ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeyId", origKeyId);
+            ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeySecret", origSecret);
         }
 
         PaymentTransaction tx = paymentRepository.findByRazorpayOrderId("order_mock_prem_1").orElseThrow();
@@ -90,20 +107,22 @@ class RazorpayOrderCreationTest {
         Player p = createPlayer();
         long beforeCount = paymentRepository.count();
         long beforeEntitlements = entitlementRepository.count();
+        Object origKeyId = ReflectionTestUtils.getField(razorpayPaymentService, "razorpayKeyId");
+        Object origSecret = ReflectionTestUtils.getField(razorpayPaymentService, "razorpayKeySecret");
         ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeyId", "rzp_test_mock_id");
         ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeySecret", "mock_secret");
 
         when(orderGateway.createOrder(eq("rzp_test_mock_id"), eq("mock_secret"), any(JSONObject.class)))
-                .thenThrow(new RazorpayException("Sensitive SDK internal error"));
+                .thenThrow(new RazorpayException("SENSITIVE_PROVIDER_DETAIL"));
 
         try {
             BadRequestException ex = assertThrows(BadRequestException.class,
                     () -> razorpayPaymentService.createOrder(p.getId(), "MONTHLY"));
-            assertFalse(ex.getMessage().contains("Sensitive SDK"));
+            assertFalse(ex.getMessage().contains("SENSITIVE_PROVIDER_DETAIL"));
             assertEquals("Unable to initiate payment order. Please try again later.", ex.getMessage());
         } finally {
-            ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeyId", "");
-            ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeySecret", "");
+            ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeyId", origKeyId);
+            ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeySecret", origSecret);
         }
 
         assertEquals(beforeCount, paymentRepository.count());
@@ -113,6 +132,8 @@ class RazorpayOrderCreationTest {
     @Test
     void coinOrderCreationInvokesGatewayAndPersistsPendingOrder() throws Exception {
         Player p = createPlayer();
+        Object origKeyId = ReflectionTestUtils.getField(walletService, "razorpayKeyId");
+        Object origSecret = ReflectionTestUtils.getField(walletService, "razorpayKeySecret");
         ReflectionTestUtils.setField(walletService, "razorpayKeyId", "rzp_test_mock_id");
         ReflectionTestUtils.setField(walletService, "razorpayKeySecret", "mock_secret");
 
@@ -129,8 +150,8 @@ class RazorpayOrderCreationTest {
             assertEquals("order_mock_coin_1", res.get("razorpayOrderId"));
             verify(orderGateway, times(1)).createOrder(eq("rzp_test_mock_id"), eq("mock_secret"), any(JSONObject.class));
         } finally {
-            ReflectionTestUtils.setField(walletService, "razorpayKeyId", "");
-            ReflectionTestUtils.setField(walletService, "razorpayKeySecret", "test_concurrency_secret");
+            ReflectionTestUtils.setField(walletService, "razorpayKeyId", origKeyId);
+            ReflectionTestUtils.setField(walletService, "razorpayKeySecret", origSecret);
         }
 
         CoinPaymentOrder order = coinOrderRepository.findByRazorpayOrderId("order_mock_coin_1").orElseThrow();
@@ -145,23 +166,79 @@ class RazorpayOrderCreationTest {
     void coinOrderCreationGatewayFailureDoesNotCreditWalletOrPersistOrder() throws Exception {
         Player p = createPlayer();
         long beforeOrders = coinOrderRepository.count();
+        Object origKeyId = ReflectionTestUtils.getField(walletService, "razorpayKeyId");
+        Object origSecret = ReflectionTestUtils.getField(walletService, "razorpayKeySecret");
         ReflectionTestUtils.setField(walletService, "razorpayKeyId", "rzp_test_mock_id");
         ReflectionTestUtils.setField(walletService, "razorpayKeySecret", "mock_secret");
 
         when(orderGateway.createOrder(eq("rzp_test_mock_id"), eq("mock_secret"), any(JSONObject.class)))
-                .thenThrow(new RazorpayException("Sensitive SDK internal error"));
+                .thenThrow(new RazorpayException("SENSITIVE_PROVIDER_DETAIL"));
 
         try {
             BadRequestException ex = assertThrows(BadRequestException.class,
                     () -> walletService.createCoinOrder(p.getId(), "PACK_500"));
-            assertFalse(ex.getMessage().contains("Sensitive SDK"));
+            assertFalse(ex.getMessage().contains("SENSITIVE_PROVIDER_DETAIL"));
             assertEquals("Unable to initiate payment order. Please try again later.", ex.getMessage());
         } finally {
-            ReflectionTestUtils.setField(walletService, "razorpayKeyId", "");
-            ReflectionTestUtils.setField(walletService, "razorpayKeySecret", "test_concurrency_secret");
+            ReflectionTestUtils.setField(walletService, "razorpayKeyId", origKeyId);
+            ReflectionTestUtils.setField(walletService, "razorpayKeySecret", origSecret);
         }
 
         assertEquals(beforeOrders, coinOrderRepository.count());
         assertEquals(0L, walletService.getOrCreateWallet(p.getId()).getBalance());
+    }
+
+    @Test
+    void premiumOrderCreationApiDoesNotExposeProviderDetailsOnGatewayFailure() throws Exception {
+        Player p = createPlayer();
+        String token = jwtService.generateToken(p.getId(), p.getEmail(), p.getRole());
+        Object origKeyId = ReflectionTestUtils.getField(razorpayPaymentService, "razorpayKeyId");
+        Object origSecret = ReflectionTestUtils.getField(razorpayPaymentService, "razorpayKeySecret");
+        ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeyId", "rzp_test_mock_id");
+        ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeySecret", "mock_secret");
+
+        when(orderGateway.createOrder(eq("rzp_test_mock_id"), eq("mock_secret"), any(JSONObject.class)))
+                .thenThrow(new RazorpayException("SENSITIVE_PROVIDER_DETAIL"));
+
+        try {
+            MvcResult result = mockMvc.perform(post("/api/payments/create-order")
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"planCode\":\"MONTHLY\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Unable to initiate payment order. Please try again later."))
+                    .andReturn();
+            assertFalse(result.getResponse().getContentAsString().contains("SENSITIVE_PROVIDER_DETAIL"));
+        } finally {
+            ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeyId", origKeyId);
+            ReflectionTestUtils.setField(razorpayPaymentService, "razorpayKeySecret", origSecret);
+        }
+    }
+
+    @Test
+    void coinOrderCreationApiDoesNotExposeProviderDetailsOnGatewayFailure() throws Exception {
+        Player p = createPlayer();
+        String token = jwtService.generateToken(p.getId(), p.getEmail(), p.getRole());
+        Object origKeyId = ReflectionTestUtils.getField(walletService, "razorpayKeyId");
+        Object origSecret = ReflectionTestUtils.getField(walletService, "razorpayKeySecret");
+        ReflectionTestUtils.setField(walletService, "razorpayKeyId", "rzp_test_mock_id");
+        ReflectionTestUtils.setField(walletService, "razorpayKeySecret", "mock_secret");
+
+        when(orderGateway.createOrder(eq("rzp_test_mock_id"), eq("mock_secret"), any(JSONObject.class)))
+                .thenThrow(new RazorpayException("SENSITIVE_PROVIDER_DETAIL"));
+
+        try {
+            MvcResult result = mockMvc.perform(post("/api/coin-wallet/create-order")
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"packageCode\":\"PACK_500\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Unable to initiate payment order. Please try again later."))
+                    .andReturn();
+            assertFalse(result.getResponse().getContentAsString().contains("SENSITIVE_PROVIDER_DETAIL"));
+        } finally {
+            ReflectionTestUtils.setField(walletService, "razorpayKeyId", origKeyId);
+            ReflectionTestUtils.setField(walletService, "razorpayKeySecret", origSecret);
+        }
     }
 }
