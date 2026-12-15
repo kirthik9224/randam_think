@@ -10,6 +10,7 @@ import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
 import jakarta.annotation.PostConstruct;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,9 @@ public class GameCoinWalletService {
 
     @Value("${razorpay.key.secret:}")
     private String razorpayKeySecret;
+
+    @Autowired(required = false)
+    private RazorpayOrderGateway orderGateway = new DefaultRazorpayOrderGateway();
 
     public GameCoinWalletService(
             GameWalletRepository walletRepository,
@@ -109,13 +113,11 @@ public class GameCoinWalletService {
 
         String razorpayOrderId;
         try {
-            RazorpayClient client = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
             JSONObject req = new JSONObject();
             req.put("amount", pkg.getPriceInPaise());
             req.put("currency", pkg.getCurrency());
             req.put("receipt", "coin_" + playerId + "_" + System.currentTimeMillis());
-            Order order = client.orders.create(req);
-            razorpayOrderId = order.get("id");
+            razorpayOrderId = orderGateway.createOrder(razorpayKeyId, razorpayKeySecret, req);
         } catch (RazorpayException e) {
             throw new BadRequestException("Failed to create Razorpay coin order: " + e.getMessage());
         }

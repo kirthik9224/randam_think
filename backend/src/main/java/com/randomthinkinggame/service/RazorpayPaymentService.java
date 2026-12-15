@@ -19,6 +19,7 @@ import com.razorpay.RazorpayException;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +50,9 @@ public class RazorpayPaymentService {
 
     @Value("${razorpay.webhook.secret:}")
     private String razorpayWebhookSecret;
+
+    @Autowired(required = false)
+    private RazorpayOrderGateway orderGateway = new DefaultRazorpayOrderGateway();
 
     public RazorpayPaymentService(
             PaymentTransactionRepository paymentRepository,
@@ -86,13 +90,11 @@ public class RazorpayPaymentService {
         String internalTxId = UUID.randomUUID().toString();
         String razorpayOrderId;
         try {
-            RazorpayClient client = createRazorpayClient();
             JSONObject orderRequest = new JSONObject();
             orderRequest.put("amount", plan.amountInPaise());
             orderRequest.put("currency", plan.currency());
             orderRequest.put("receipt", internalTxId.substring(0, 20));
-            Order order = client.orders.create(orderRequest);
-            razorpayOrderId = order.get("id");
+            razorpayOrderId = orderGateway.createOrder(razorpayKeyId, razorpayKeySecret, orderRequest);
         } catch (RazorpayException e) {
             log.error("Razorpay order creation failed for player {}: {}", playerId, e.getMessage());
             throw new BadRequestException("Failed to create Razorpay order: " + e.getMessage());
