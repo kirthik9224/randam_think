@@ -135,10 +135,10 @@ const Dashboard = () => {
             </div>
 
             {/* ONE Continue Playing Button */}
-            <div>
+            <div className="w-100 w-md-auto">
               <button
                 onClick={() => handleStartLevel(progress.unlockedLevel)}
-                className="btn btn-dashboard-continue text-nowrap"
+                className="btn btn-dashboard-continue"
                 title={`Continue Playing Level ${progress.unlockedLevel}`}
               >
                 <i className="bi bi-play-fill fs-4"></i>
