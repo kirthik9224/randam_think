@@ -28,15 +28,13 @@ public class GameCoinWalletService {
     private final MatchCoinEntryRepository entryRepository;
     private final PlayerRepository playerRepository;
     private final PremiumMatchRepository matchRepository;
+    private final RazorpayOrderGateway orderGateway;
 
     @Value("${razorpay.key.id:}")
     private String razorpayKeyId;
 
     @Value("${razorpay.key.secret:}")
     private String razorpayKeySecret;
-
-    @Autowired(required = false)
-    private RazorpayOrderGateway orderGateway = new DefaultRazorpayOrderGateway();
 
     public GameCoinWalletService(
             GameWalletRepository walletRepository,
@@ -45,7 +43,8 @@ public class GameCoinWalletService {
             CoinPaymentOrderRepository orderRepository,
             MatchCoinEntryRepository entryRepository,
             PlayerRepository playerRepository,
-            PremiumMatchRepository matchRepository) {
+            PremiumMatchRepository matchRepository,
+            RazorpayOrderGateway orderGateway) {
         this.walletRepository = walletRepository;
         this.packageRepository = packageRepository;
         this.txRepository = txRepository;
@@ -53,6 +52,7 @@ public class GameCoinWalletService {
         this.entryRepository = entryRepository;
         this.playerRepository = playerRepository;
         this.matchRepository = matchRepository;
+        this.orderGateway = orderGateway;
     }
 
     @PostConstruct
@@ -119,7 +119,7 @@ public class GameCoinWalletService {
             req.put("receipt", "coin_" + playerId + "_" + System.currentTimeMillis());
             razorpayOrderId = orderGateway.createOrder(razorpayKeyId, razorpayKeySecret, req);
         } catch (RazorpayException e) {
-            throw new BadRequestException("Failed to create Razorpay coin order: " + e.getMessage());
+            throw new BadRequestException("Unable to initiate payment order. Please try again later.");
         }
 
         CoinPaymentOrder orderEntity = new CoinPaymentOrder();

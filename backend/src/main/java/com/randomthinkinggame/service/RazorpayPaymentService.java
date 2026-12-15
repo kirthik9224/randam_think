@@ -41,6 +41,7 @@ public class RazorpayPaymentService {
     private final PlayerRepository playerRepository;
     private final PremiumPlanConfig planConfig;
     private final ObjectMapper objectMapper;
+    private final RazorpayOrderGateway orderGateway;
 
     @Value("${razorpay.key.id:}")
     private String razorpayKeyId;
@@ -51,20 +52,19 @@ public class RazorpayPaymentService {
     @Value("${razorpay.webhook.secret:}")
     private String razorpayWebhookSecret;
 
-    @Autowired(required = false)
-    private RazorpayOrderGateway orderGateway = new DefaultRazorpayOrderGateway();
-
     public RazorpayPaymentService(
             PaymentTransactionRepository paymentRepository,
             PremiumEntitlementRepository entitlementRepository,
             PlayerRepository playerRepository,
             PremiumPlanConfig planConfig,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            RazorpayOrderGateway orderGateway) {
         this.paymentRepository = paymentRepository;
         this.entitlementRepository = entitlementRepository;
         this.playerRepository = playerRepository;
         this.planConfig = planConfig;
         this.objectMapper = objectMapper;
+        this.orderGateway = orderGateway;
     }
 
     public List<PlanDefinition> getAvailablePlans() {
@@ -96,8 +96,8 @@ public class RazorpayPaymentService {
             orderRequest.put("receipt", internalTxId.substring(0, 20));
             razorpayOrderId = orderGateway.createOrder(razorpayKeyId, razorpayKeySecret, orderRequest);
         } catch (RazorpayException e) {
-            log.error("Razorpay order creation failed for player {}: {}", playerId, e.getMessage());
-            throw new BadRequestException("Failed to create Razorpay order: " + e.getMessage());
+            log.error("Razorpay order creation failed for player {}", playerId);
+            throw new BadRequestException("Unable to initiate payment order. Please try again later.");
         }
 
         PaymentTransaction tx = new PaymentTransaction();
