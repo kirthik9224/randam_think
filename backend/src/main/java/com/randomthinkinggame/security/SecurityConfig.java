@@ -39,6 +39,7 @@ public class SecurityConfig {
                     res.sendError(HttpServletResponse.SC_FORBIDDEN, "Forbidden"))
             )
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/actuator/health").permitAll()
                 .requestMatchers("/", "/api/auth/**", "/api/leaderboard/**", "/api/game/**", "/api/games/**", "/ws-multiplayer/**", "/ws/**", "/api/payments/webhook", "/api/payments/plans", "/api/coin-wallet/packages").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/duel/**", "/api/payments/**", "/api/coin-wallet/**", "/api/wallet/**", "/api/multiplayer/**", "/api/player/**", "/api/players/**").authenticated()
